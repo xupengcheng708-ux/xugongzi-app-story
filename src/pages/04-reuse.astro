@@ -1,0 +1,88 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="04"
+  title="复用 · 80% 不是写新代码"
+  subtitle="不重复造轮子，把已有的工具组装起来"
+  current="/04-reuse"
+  progress={36}
+  prev={{ slug: "/03-mvp", num: "03", title: "MVP 第一天" }}
+  next={{ slug: "/05-cookie", num: "05", title: "抖音 cookie 战争" }}
+>
+
+  <p>
+    我有个朋友说「做 App = 写代码」，这是错的。
+    我做这个 App 写的<strong>新代码不到 20%</strong>。剩下 80% 是<strong>组装现有的资产</strong>。
+  </p>
+
+  <h2>三个能立刻复用的现成资产</h2>
+
+  <h3>1. mode_b 脚本（来自 lite-plugin）</h3>
+
+  <p>
+    我之前为 Raycast 写过一版 plugin，核心 bash 脚本叫 <code>inspiration.sh</code>，
+    干这些事：
+  </p>
+
+  <ul>
+    <li>识别平台（抖音 / B 站 / YouTube / 小红书）</li>
+    <li>用 yt-dlp 拉字幕，没有就下视频</li>
+    <li>调 mlx_whisper 转写</li>
+    <li>格式化文案 + 写 .md</li>
+  </ul>
+
+  <p>
+    这个脚本已经<strong>抽离 vault 路径</strong>（接受 <code>--target-dir</code> 参数），
+    几乎能直接当 Tauri sidecar 用。我做的事就是<strong>拷过来 + 改两行</strong>。
+  </p>
+
+  <h3>2. douyin-toolkit / f2（来自 ~/bin/）</h3>
+
+  <p>
+    我之前自己用的抖音工具包，基于 f2 库。
+    抖音的 yt-dlp 不稳（下一章会讲），但 f2 直接调抖音 API，稳得多。
+  </p>
+
+  <p>同样是拷过来 + 改 cookie 来源（让它读 App 自管的 cookie 而不是我电脑特有的 DouK app）。</p>
+
+  <h3>3. mlx_whisper（Apple 官方库）</h3>
+
+  <p>
+    Apple Silicon 专属转写引擎，比 OpenAI Whisper 轻 10 倍（不依赖 PyTorch），
+    包小 50MB vs 2GB。直接 <code>pip install mlx-whisper</code>。
+  </p>
+
+  <h2>实际架构</h2>
+
+  <pre><code>App (Tauri) → Rust command → spawn bash inspiration.sh
+                                  │
+                                  ├─ yt-dlp / douyin-toolkit (Python)
+                                  ├─ mlx_whisper (Python venv)
+                                  └─ format_srt.py</code></pre>
+
+  <p>
+    Tauri 是<strong>胶水</strong>。真正干活的是底下那些已有工具。
+    我写的「新代码」主要是：
+  </p>
+
+  <ul>
+    <li>Rust commands（约 400 行）</li>
+    <li>React 5 个页面（约 1500 行）</li>
+    <li>把 4 个 bash 脚本接通的胶水（约 100 行 bash 改动）</li>
+  </ul>
+
+  <p>合计约 2000 行新代码，做出一个能给学员发的 macOS App。</p>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li>动手前先盘点：<strong>你电脑里有什么现成能复用的</strong>？bash 脚本？Python venv？模板？</li>
+      <li>把 App 当「胶水」，不是「重新发明」。Tauri / Electron 的真正价值是<strong>包装现有逻辑给非技术用户用</strong></li>
+      <li>找成熟的开源库（f2、mlx-whisper），而不是自己写抖音爬虫 / 转写引擎</li>
+      <li>「复用」比「写新的」省 80% 时间，且坑少很多（已有库别人帮你踩过坑了）</li>
+    </ul>
+  </div>
+
+</Chapter>

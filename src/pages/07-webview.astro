@@ -1,0 +1,127 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="07"
+  title="WebView 登录 · 抓整个号"
+  subtitle="App 内嵌抖音网页，扫码登录抽 cookie"
+  current="/07-webview"
+  progress={63}
+  prev={{ slug: "/06-bash-bug", num: "06", title: "繁体 + 全角括号" }}
+  next={{ slug: "/08-comments", num: "08", title: "评论连环坑" }}
+>
+
+  <p>
+    v0.2 的核心是「<strong>抓整个号</strong>」。粘抖音主页 URL → 拉所有作品 → 勾选 → 批量下载。
+    但抖音主页接口需要登录态，学员机器又没我的 cookie。
+  </p>
+
+  <p>三选一：</p>
+
+  <ul>
+    <li>A. App 内嵌 WebView 让学员登录抖音</li>
+    <li>B. yt-dlp + Chrome cookie（已知不稳）</li>
+    <li>C. 教学员手动导出 cookies.txt</li>
+  </ul>
+
+  <p>选 A。学员体验最好，但工程量最大。</p>
+
+  <h2>Tauri 2.0 的隐藏宝藏：webview cookies API</h2>
+
+  <p>
+    Tauri 2 的 <code>WebviewWindow</code> 有个 <code>cookies()</code> 方法，
+    可以直接读 webview 内部的 cookie store。这意味着：
+  </p>
+
+  <ol>
+    <li>App 弹一个新窗口加载 douyin.com</li>
+    <li>学员扫码登录</li>
+    <li>App 调 <code>window.cookies()</code> 读所有 cookie</li>
+    <li>过滤 douyin.com 域 → 写到 <code>~/.xugongzi-toolkit/douyin-cookies.json</code></li>
+    <li>douyin-toolkit 用这份 cookie 调 f2 API</li>
+  </ol>
+
+  <p>核心代码（Rust 端）：</p>
+
+  <pre><code>{`#[tauri::command]
+async fn extract_douyin_cookies(app: AppHandle) -> Result<usize, String> {
+    let window = app.get_webview_window("douyin-login")
+        .ok_or("登录窗口未打开")?;
+    let cookies = window.cookies().map_err(|e| e.to_string())?;
+    let dy: Vec<_> = cookies.iter()
+        .filter(|c| c.domain().map(|d| d.contains("douyin.com")).unwrap_or(false))
+        .collect();
+    // 写文件...
+    Ok(dy.len())
+}`}</code></pre>
+
+  <h2>第一次踩坑：cookie 在内存里</h2>
+
+  <p>
+    第一版我让学员登录后<strong>关掉 WebView</strong>，再回主窗口点「抽 cookie」。结果：
+  </p>
+
+  <pre><code>抽 cookies 失败：登录窗口未打开</code></pre>
+
+  <p>
+    cookie 跟 WebView 进程绑定。窗口一关，cookie 就销毁了。
+    必须<strong>登录后保持 WebView 开着</strong>，先回主窗口抽 cookie，再关 WebView。
+  </p>
+
+  <p>
+    UI 改：在抓账号页加红色提示「⚠️ 登录后<strong>不要关</strong> WebView 窗口」，
+    WebView 标题也改成「登录后不要关这个窗口」。
+  </p>
+
+  <div class="mock-alert">
+    <div class="mock-alert-title">许公子的工具包</div>
+    <div class="mock-alert-body">
+      ✓ 已抽取 60 个 cookie 并<br/>
+      保存到 ~/.xugongzi-toolkit/<br/>
+      douyin-cookies.json
+    </div>
+    <div class="mock-alert-btn">OK</div>
+  </div>
+  <div class="mock-caption">登录后回主窗口点「抽 cookie」，alert 弹出</div>
+
+  <h2>第二步：拉作品列表</h2>
+
+  <p>
+    cookie 抽好后，调 <code>list_videos.py</code>（基于 f2 库），输出 JSON：
+  </p>
+
+  <pre><code>{`{
+  "nickname": "俗人金鳞📯Monk",
+  "user_info": { "follower_count": 88364, "total_favorited": 449833, ... },
+  "count": 98,
+  "videos": [
+    { "aweme_id": "...", "desc": "...", "digg_count": 1600, "topics": [...] },
+    ...
+  ]
+}`}</code></pre>
+
+  <p>前端渲染账号 header（头像 + 粉丝/获赞/简介）+ 视频列表（带 👍/💬/⭐/▶️ 数据 + 话题）。</p>
+
+  <h2>第三步：批量下载</h2>
+
+  <p>
+    学员勾选要抓的视频 → 前端循环调 <code>extract_inspiration</code>（复用灵感提取的链路）→
+    每条视频用 <code>https://www.douyin.com/video/&lt;aweme_id&gt;</code> 当 URL → 走 douyin-toolkit/f2 下载 → mlx_whisper 转写 → 写 .md。
+  </p>
+
+  <p>
+    一个抖音号 100 条视频，挂着跑半小时就抓完了。学员看任务进度页能实时看进度。
+  </p>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li>Tauri 2.0 的多窗口 + cookies API 是<strong>解决「学员侧登录态」的标准答案</strong>。学这一招</li>
+      <li>cookie 跟 WebView 进程绑定，记得 UI 引导用户「先抽再关」</li>
+      <li>批量任务<strong>不要在 Rust 里循环</strong>，让前端循环调 command。这样进度回传 + UI 更新简单</li>
+      <li>抓账号是「灵感提取的批量版」——尽量复用已有 command，不要重写</li>
+    </ul>
+  </div>
+
+</Chapter>

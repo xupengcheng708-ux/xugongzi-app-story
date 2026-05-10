@@ -1,0 +1,33 @@
+---
+const { current } = Astro.props;
+
+const chapters = [
+  { num: "00", slug: "/",            title: "欢迎" },
+  { num: "01", slug: "/01-pain",      title: "痛点起源" },
+  { num: "02", slug: "/02-decision",  title: "为什么是 Tauri" },
+  { num: "03", slug: "/03-mvp",       title: "MVP 第一天" },
+  { num: "04", slug: "/04-reuse",     title: "复用 80%" },
+  { num: "05", slug: "/05-cookie",    title: "抖音 cookie 战争" },
+  { num: "06", slug: "/06-bash-bug",  title: "繁体 + 全角括号" },
+  { num: "07", slug: "/07-webview",   title: "WebView 登录" },
+  { num: "08", slug: "/08-comments",  title: "评论连环坑" },
+  { num: "09", slug: "/09-venv",      title: "学员侧一键装" },
+  { num: "10", slug: "/10-brand",     title: "品牌化" },
+  { num: "11", slug: "/11-method",    title: "方法论 · 给 CC 用户" },
+];
+---
+
+<aside class="sidebar">
+  <div class="sidebar-brand">许公子的工具包</div>
+  <div class="sidebar-sub">做这个 App 的复盘 · 给 CC 用户</div>
+  <ul class="toc">
+    {chapters.map((ch) => (
+      <li>
+        <a href={ch.slug} class={current === ch.slug ? "active" : ""}>
+          <span class="toc-num">{ch.num}</span>
+          <span>{ch.title}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</aside>

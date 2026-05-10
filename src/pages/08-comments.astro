@@ -1,0 +1,139 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="08"
+  title="评论抓取的连环坑"
+  subtitle="一个看起来 5 分钟的功能，挖出 4 个 bug"
+  current="/08-comments"
+  progress={72}
+  prev={{ slug: "/07-webview", num: "07", title: "WebView 登录" }}
+  next={{ slug: "/09-venv", num: "09", title: "学员侧一键装" }}
+>
+
+  <p>
+    用户中途说「我还想抓评论」。看起来 5 分钟改完。
+    实际花了 90 分钟，连环踩 4 个坑。
+  </p>
+
+  <h2>坑 1：f2 库 import 时建 logs/ 失败</h2>
+
+  <p>第一次跑：</p>
+
+  <pre><code>OSError: [Errno 30] Read-only file system: 'logs'</code></pre>
+
+  <p>
+    根因：f2 库在 import 时就尝试创建 <code>logs/</code> 目录到 cwd。
+    <strong>App 进程的 cwd 是只读系统目录</strong>（不像终端在用户家目录），创建失败。
+  </p>
+
+  <p>修法：在 import f2 之前先 chdir 到可写目录：</p>
+
+  <pre><code>{`# append_comments.py 顶部
+import os
+from pathlib import Path
+_TOOLKIT_HOME = Path.home() / '.cache' / 'douyin-toolkit'
+_TOOLKIT_HOME.mkdir(parents=True, exist_ok=True)
+os.chdir(_TOOLKIT_HOME)  # 关键：先 chdir 再 import f2
+
+from f2.apps.douyin.crawler import DouyinCrawler  # 现在 import 安全`}</code></pre>
+
+  <h2>坑 2：heredoc 里的 $xxx 被 bash 当变量解析</h2>
+
+  <p>medium 模型转写出来的文案里碰巧有个 <code>$abc</code> 形态的字符串，进 heredoc 时报：</p>
+
+  <pre><code>set -u: unbound variable: abc</code></pre>
+
+  <p>
+    根因：unquoted heredoc 会做变量替换，<code>set -u</code> 模式下未定义变量直接 abort。
+  </p>
+
+  <p>修法：FORMATTED 内容用 printf 写入，绕开 heredoc：</p>
+
+  <pre><code>{`# 之前（坏）：
+cat > "$OUT_FILE" <<EOF
+...
+$FORMATTED  # 这里如果有 $xxx 会被替换
+EOF
+
+# 之后（好）：
+cat > "$OUT_FILE" <<EOF
+...（frontmatter）...
+EOF
+printf '%s\\n' "$FORMATTED" >> "$OUT_FILE"  # 纯字符串，不解释`}</code></pre>
+
+  <h2>坑 3：cut -c 按字节切，中文截到一半</h2>
+
+  <p>有一次抓「俗人金鳞📯Monk」一条标题是「世界之所以是世界，因为世界很大…」的视频，文件名长这样：</p>
+
+  <pre><code>2026-05-10-世界之所以是世界_因为世界很大_人的适应能�.md</code></pre>
+
+  <p>
+    末尾有个替换字符 <code>�</code>。根因：
+  </p>
+
+  <pre><code>{`SAFE_TITLE=$(echo "$TITLE" | cut -c1-60)`}</code></pre>
+
+  <p>
+    <code>cut -c</code> 是<strong>按字节切</strong>，中文 UTF-8 占 3 字节，
+    60 字节切到一半中文留下不完整的字节序列。
+  </p>
+
+  <p>修法：用 Python 按字符切：</p>
+
+  <pre><code>{`SAFE_TITLE=$(LC_ALL=en_US.UTF-8 python3 -c \\
+  'import sys; print(sys.argv[1][:60])' "$TITLE")`}</code></pre>
+
+  <h2>坑 4：format_srt.py 失败被吞</h2>
+
+  <p>原代码：</p>
+
+  <pre><code>{`FORMATTED=$(python3 "$FORMAT_SRT" "$SRT_FILE" 2>/dev/null || cat "$SRT_FILE")`}</code></pre>
+
+  <p>
+    <code>2&gt;/dev/null</code> 把所有错误吞了。出问题时只能看到「脚本异常退出」，
+    根本不知道卡哪了。
+  </p>
+
+  <p>修法：显式 set +e + 详细 log：</p>
+
+  <pre><code>{`set +e
+PY_OUT=$(python3 "$FORMAT_SRT" "$SRT_FILE" 2>>"$LOG_FILE")
+PY_RC=$?
+set -e
+if [[ $PY_RC -eq 0 && -n "$PY_OUT" ]]; then
+    log "✓ format_srt.py 成功 (\${#PY_OUT} chars)"
+    FORMATTED="$PY_OUT"
+else
+    log "format_srt.py 失败 (rc=$PY_RC)，用原始 SRT"
+    FORMATTED=$(cat "$SRT_FILE")
+fi`}</code></pre>
+
+  <p>这样下次失败能看到具体哪一行 + python 的真实错误。</p>
+
+  <h2>4 个坑给我上的总课</h2>
+
+  <p>
+    一个看起来「5 分钟改完」的功能，<strong>实际工程时间是估算的 5-10 倍</strong>。
+    不是因为我笨，是因为<strong>真实环境里有太多看不见的边角</strong>：
+  </p>
+
+  <ul>
+    <li>App 进程 cwd 跟终端不一样</li>
+    <li>medium 模型识别的内容跟 small 不一样（某条视频里有 <code>$abc</code> 串）</li>
+    <li>中文 vs ASCII 在工具链里区别巨大（cut / awk / heredoc）</li>
+    <li>静默失败比明显报错更难调</li>
+  </ul>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li>新功能估时 × 3-5 倍，留 buffer 给调试</li>
+      <li><strong>不要 silent 错误</strong>。用户用的时候静默失败找不到原因，远比明显报错糟糕</li>
+      <li>每加一段 log 都是「下次出问题省 30 分钟」的投资</li>
+      <li>多语言（中英文）和多平台（终端 vs App 进程）的差异，永远比你以为的多</li>
+    </ul>
+  </div>
+
+</Chapter>

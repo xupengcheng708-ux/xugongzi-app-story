@@ -1,0 +1,69 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="02"
+  title="为什么是 Tauri"
+  subtitle="不是 Electron，不是 Swift"
+  current="/02-decision"
+  progress={18}
+  prev={{ slug: "/01-pain", num: "01", title: "痛点起源" }}
+  next={{ slug: "/03-mvp", num: "03", title: "MVP 第一天" }}
+>
+
+  <p>选 macOS App 后，三个候选放在桌面：</p>
+
+  <table>
+    <thead>
+      <tr><th>方案</th><th>体积</th><th>AI 编程</th><th>学习曲线</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Tauri 2.0</strong>（Rust + React）</td><td>~15MB</td><td>很顺（React 部分）</td><td>中（Rust 入门即可）</td></tr>
+      <tr><td>Electron（Node + React）</td><td>~150MB</td><td>最顺（全 JS）</td><td>低</td></tr>
+      <tr><td>Swift / SwiftUI</td><td>~5MB</td><td>不顺（AI 写 Swift 较弱）</td><td>陡</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    我选了 <strong>Tauri</strong>。决定性因素：<strong>体积</strong>。
+    学员看到 4MB 的 .dmg 不会怀疑，看到 150MB 的会觉得「这玩意为啥这么大」。
+    第一印象很重要。
+  </p>
+
+  <p>
+    后来证明 Tauri 还有个隐性好处：<strong>它强迫我把后端逻辑写成「命令」</strong>
+    （Rust 端 <code>#[tauri::command]</code>），前后端边界清晰。
+    Electron 全 JS 时容易把所有事都堆 React 里，反而乱。
+  </p>
+
+  <h2>另一个决定：不公证</h2>
+
+  <p>
+    Apple 公证（notarization）99 美元/年，公证后学员双击就能装。
+    不公证的话，学员要 <strong>右键 → 打开</strong> 一次（一次性）才能绕过 macOS 警告。
+  </p>
+
+  <p>权衡：</p>
+
+  <ul>
+    <li>99 美元/年 vs 学员一次性多一步操作</li>
+    <li>一次性操作不是大事，使用指南里画图就好</li>
+    <li><strong>v0.x 版本不值得为公证花钱</strong>，等 alpha 跑通学员真的爱用，再考虑</li>
+  </ul>
+
+  <p>结论：不公证。学员看到的下载流程是：</p>
+
+  <pre><code>双击 .dmg → 拖进 Applications → 右键 → 打开 → 弹窗里再点「打开」</code></pre>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li><strong>体积是「品牌信号」</strong>。同样的功能，4MB 给人「精致」，150MB 给人「臃肿」</li>
+      <li>Tauri 学习成本不高，因为前端是熟悉的 React，Rust 部分主要写「命令」+ Claude 帮你实现</li>
+      <li>公证不是必需。你的 v1.0 没几个用户的时候，省 99 美元/年</li>
+      <li><strong>把易学的部分留给自己（前端逻辑），不易学的交给 AI（Rust / 系统集成）</strong></li>
+    </ul>
+  </div>
+
+</Chapter>

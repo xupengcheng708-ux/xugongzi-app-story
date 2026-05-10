@@ -1,0 +1,122 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="09"
+  title="学员侧 · venv-py311 一键装"
+  subtitle="你机器能跑 ≠ 学员机器能跑"
+  current="/09-venv"
+  progress={81}
+  prev={{ slug: "/08-comments", num: "08", title: "评论连环坑" }}
+  next={{ slug: "/10-brand", num: "10", title: "品牌化" }}
+>
+
+  <p>
+    v0.2 .dmg 我自己测一切顺。但发学员前我意识到一个大问题——
+  </p>
+
+  <p>
+    我机器有 <code>~/bin/.venv</code>（Python 3.11 + 装好 f2 + httpx）。
+    inspiration.sh 优先用它。<strong>学员机器没这个</strong>，f2 库 import 失败。
+  </p>
+
+  <h2>第一反应：让 App 自动装</h2>
+
+  <p>「pip install f2」就行吧？我天真地想。</p>
+
+  <p>实际跑：</p>
+
+  <pre><code>ERROR: Failed building wheel for pydantic-core</code></pre>
+
+  <p>
+    根因：学员机器 Homebrew 装的是 Python 3.14（最新），
+    但 PyTorch 和 pydantic-core 在 Python 3.14 上<strong>没有预编译 wheel</strong>，
+    pip 尝试源码编译，撞墙。
+  </p>
+
+  <h2>方案：装 Python 3.11 单独 venv</h2>
+
+  <p>
+    Python 3.11 是 PyTorch / pydantic-core 等机器学习库的主流支持版本。
+    所以 App 自己管一个 venv：
+  </p>
+
+  <pre><code>{`brew install python@3.11
+/opt/homebrew/bin/python3.11 -m venv ~/.xugongzi-toolkit/venv-py311
+~/.xugongzi-toolkit/venv-py311/bin/pip install f2 mlx-whisper`}</code></pre>
+
+  <p>这三步装完后，学员机器有了一个独立 venv，跟系统 Python 3.14 不冲突，跑得稳。</p>
+
+  <h2>UI：「一键安装」按钮</h2>
+
+  <p>
+    设置页 → 系统依赖 → 「python-venv-f2」状态行。
+    没装时显示 ⚠️ + 「一键安装」按钮。点了之后 App 后台跑：
+  </p>
+
+  <pre><code>{`set -e
+echo '[1/3] brew install python@3.11...'
+brew install python@3.11
+echo '[2/3] 建 venv-py311...'
+/opt/homebrew/bin/python3.11 -m venv ~/.xugongzi-toolkit/venv-py311
+echo '[3/3] pip install f2 + mlx-whisper（耗时 1-3 分钟）...'
+~/.xugongzi-toolkit/venv-py311/bin/pip install -U pip
+~/.xugongzi-toolkit/venv-py311/bin/pip install f2 mlx-whisper
+echo '✓ 装好了'`}</code></pre>
+
+  <p>install log 实时显示在设置页下方。3-5 分钟跑完，状态变 ✅。</p>
+
+  <div class="mock-terminal">
+    <div class="mock-terminal-header">
+      <span class="mock-dot red"></span>
+      <span class="mock-dot yellow"></span>
+      <span class="mock-dot green"></span>
+    </div>
+    <div class="mock-terminal-line info">[1/3] brew install python@3.11...</div>
+    <div class="mock-terminal-line">==> Pouring python@3.11.bottle.tar.gz</div>
+    <div class="mock-terminal-line info">[2/3] 建 venv-py311...</div>
+    <div class="mock-terminal-line">Successfully created virtual environment</div>
+    <div class="mock-terminal-line info">[3/3] pip install f2 + mlx-whisper（耗时 1-3 分钟）...</div>
+    <div class="mock-terminal-line">Collecting f2 ... Collecting mlx-whisper ...</div>
+    <div class="mock-terminal-line">Successfully installed f2-0.0.1.7 mlx-whisper-0.4.3</div>
+    <div class="mock-terminal-line">torch-2.11.0 pydantic-2.9.2 ... 共 60 个包</div>
+    <div class="mock-terminal-line success">✓ 装好了</div>
+    <div class="mock-terminal-line success">✓ python-venv-f2 装好了</div>
+  </div>
+  <div class="mock-caption">设置页一键安装的实时 install log（3-5 分钟跑完）</div>
+
+  <h2>路径优先级</h2>
+
+  <p>Rust 端 <code>find_python_with_f2()</code>：</p>
+
+  <pre><code>{`fn find_python_with_f2() -> Result<PathBuf, String> {
+    let home = env::var("HOME")?;
+    // v0.3: 学员侧统一 venv-py311
+    let app_py = PathBuf::from(&home).join(".xugongzi-toolkit/venv-py311/bin/python3");
+    if app_py.exists() { return Ok(app_py); }
+    // 回退：许公子开发环境（兜底）
+    let user_py = PathBuf::from(&home).join("bin/.venv/bin/python3");
+    if user_py.exists() { return Ok(user_py); }
+    Err("请去设置页装 python-venv-f2".to_string())
+}`}</code></pre>
+
+  <h2>「你机器能跑 ≠ 学员能跑」是真理</h2>
+
+  <p>
+    v0.2 我自己测得很 happy，但学员侧根本跑不通。
+    分发产品<strong>必须在「干净机器」上验证</strong>，
+    不然永远是「我机器特殊」造成的假阳性。
+  </p>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li><strong>分发前在「干净机器」上跑一遍</strong>。或者至少把自己机器的特殊路径列出来对照</li>
+      <li>Python 版本不是越新越好。机器学习库（PyTorch / pydantic-core）通常滞后 1-2 个 Python 版本</li>
+      <li>学员侧依赖装好流程要 idempotent（多次跑不出错），用户重复点也没事</li>
+      <li>install log 实时回显给用户。别让他对着「正在安装...」转圈 5 分钟</li>
+    </ul>
+  </div>
+
+</Chapter>

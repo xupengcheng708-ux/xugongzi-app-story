@@ -1,0 +1,55 @@
+---
+import "../styles/global.css";
+import Sidebar from "../components/Sidebar.astro";
+
+interface Props {
+  num: string;
+  title: string;
+  subtitle?: string;
+  current: string;
+  prev?: { slug: string; num: string; title: string };
+  next?: { slug: string; num: string; title: string };
+  progress: number;
+}
+
+const { num, title, subtitle, current, prev, next, progress } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{num} · {title} — 许公子的工具包</title>
+  </head>
+  <body>
+    <div class="app">
+      <Sidebar current={current} />
+      <main>
+        <div class="progress-bar"><div style={`width: ${progress}%`}></div></div>
+        <div class="main">
+          <div class="eyebrow">第 {num} 章</div>
+          <h1 class="title">{title}</h1>
+          {subtitle && <p class="subtitle">{subtitle}</p>}
+
+          <slot />
+
+          <nav class="chapter-nav">
+            {prev ? (
+              <a href={prev.slug} class="chapter-nav-prev">
+                <div class="chapter-nav-label">← 上一章 · 第 {prev.num} 章</div>
+                <div class="chapter-nav-title">{prev.title}</div>
+              </a>
+            ) : <div class="chapter-nav-empty"></div>}
+            {next ? (
+              <a href={next.slug} class="chapter-nav-next">
+                <div class="chapter-nav-label">下一章 · 第 {next.num} 章 →</div>
+                <div class="chapter-nav-title">{next.title}</div>
+              </a>
+            ) : <div class="chapter-nav-empty"></div>}
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

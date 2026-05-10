@@ -1,0 +1,85 @@
+---
+import Chapter from "../layouts/Chapter.astro";
+---
+
+<Chapter
+  num="05"
+  title="第一次崩 · 抖音 cookie 战争"
+  subtitle="yt-dlp 一路绿灯到抖音，撞墙"
+  current="/05-cookie"
+  progress={45}
+  prev={{ slug: "/04-reuse", num: "04", title: "复用 80%" }}
+  next={{ slug: "/06-bash-bug", num: "06", title: "繁体 + 全角括号" }}
+>
+
+  <p>
+    第一天 MVP 跑通用的是 B 站视频（有字幕，不用 whisper）。
+    第二天换抖音，撞墙。
+  </p>
+
+  <h2>第一次报错</h2>
+
+  <pre><code>ERROR: [Douyin] 7635296574091824384:
+Fresh cookies (not necessarily logged in) are needed</code></pre>
+
+  <p>
+    yt-dlp 抖音 extractor 要求「新鲜的 cookie」。即便不登录，也要<strong>最近访问过抖音网页</strong>的 cookie。
+  </p>
+
+  <p>第一次救命：让 yt-dlp 从 Chrome 读 cookie：</p>
+
+  <pre><code>yt-dlp --cookies-from-browser chrome &lt;url&gt;</code></pre>
+
+  <p>
+    我让用户在 Chrome 打开 douyin.com 主页 → 重试 → <strong>还是 Fresh cookies needed</strong>。
+    cookie 数从 349 涨到 356，但 yt-dlp 还是不认。
+  </p>
+
+  <h2>诊断：yt-dlp 抖音 extractor 上游就不稳</h2>
+
+  <p>
+    继续挖：让用户在 Chrome 里<strong>实际点击播放</strong>一条抖音视频（不只是浏览首页）。
+    重试。
+  </p>
+
+  <p><strong>还是 Fresh cookies needed。</strong></p>
+
+  <p>
+    这时我意识到：yt-dlp 抖音 extractor 在新版抖音页面上就是不稳定，不是我 cookie 操作的问题。
+    GitHub issue 一堆人遇到同样问题，上游短期内没修。
+  </p>
+
+  <h2>切到 douyin-toolkit / f2</h2>
+
+  <p>
+    我电脑里有 ~/bin/douyin-toolkit/，用 <strong>f2 库</strong>（专做抖音的开源 SDK）直接调抖音内部 API，
+    比 yt-dlp extractor 稳一个数量级。
+  </p>
+
+  <p>改 inspiration.sh 加 fallback：</p>
+
+  <pre><code>{`if [[ "$PLATFORM" == "抖音" && -f "$DOUYIN_TOOLKIT" ]]; then
+    # 直接走 douyin-toolkit/f2，不用 yt-dlp
+    "$DOUYIN_PY" "$DOUYIN_TOOLKIT" "$URL" --out "$TMPDIR"
+else
+    # 其他平台还用 yt-dlp（B 站/YouTube 都很稳）
+    yt-dlp ...
+fi`}</code></pre>
+
+  <p>立刻跑通。</p>
+
+  <div class="callout callout-warn">
+    ⚠️ 真实工程里，不要在不可靠依赖上死磕。
+    花一小时还修不好，就该考虑换方案，而不是「再调一调」。
+  </div>
+
+  <div class="callout callout-cc">
+    <div class="callout-cc-title">🎓 CC 用户可借鉴</div>
+    <ul>
+      <li><strong>外部依赖要做 fallback</strong>。Plan A 失败时，Plan B 立刻能顶上</li>
+      <li>遇到不可靠依赖，先 GitHub 搜 issue。别人也踩过的，你大概率不会自己修好</li>
+      <li>「学员侧 cookie 怎么办」是个独立问题（v0.2 用 WebView 解决），但<strong>第一阶段先用「我电脑的 cookie」让流程跑通</strong>，学员侧适配作为下个迭代</li>
+    </ul>
+  </div>
+
+</Chapter>
