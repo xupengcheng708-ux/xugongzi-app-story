@@ -1,5 +1,6 @@
 ---
 const { current } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const chapters = [
   { num: "00", slug: "/",            title: "欢迎" },
@@ -23,7 +24,7 @@ const chapters = [
   <ul class="toc">
     {chapters.map((ch) => (
       <li>
-        <a href={ch.slug} class={current === ch.slug ? "active" : ""}>
+        <a href={`${base}${ch.slug === '/' ? '' : ch.slug}`} class={current === ch.slug ? "active" : ""}>
           <span class="toc-num">{ch.num}</span>
           <span>{ch.title}</span>
         </a>

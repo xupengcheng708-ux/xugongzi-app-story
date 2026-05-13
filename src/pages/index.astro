@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Sidebar from "../components/Sidebar.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -21,26 +22,26 @@ import Sidebar from "../components/Sidebar.astro";
               我怎么用 Claude Code，从 0 做到学员能装的 macOS App<br/>
               <strong>3 天 · v0.1 → v0.3 · 一个 4MB 的 .dmg</strong>
             </p>
-            <a href="/01-pain" class="hero-cta">📖 从第一章开始（10 分钟读完）</a>
+            <a href={`${base}/01-pain`} class="hero-cta">📖 从第一章开始（10 分钟读完）</a>
           </div>
 
           <div class="path-cards">
-            <a href="/01-pain" class="path-card">
+            <a href={`${base}/01-pain`} class="path-card">
               <div class="path-card-icon">📖</div>
               <div class="path-card-title">完整读一遍</div>
               <div class="path-card-desc">11 章 · 从痛点起源到方法论 · 10 分钟</div>
             </a>
-            <a href="/11-method" class="path-card">
+            <a href={`${base}/11-method`} class="path-card">
               <div class="path-card-icon">🎓</div>
               <div class="path-card-title">CC 用户跳到方法论</div>
               <div class="path-card-desc">5 条核心思维 + 可套用 checklist</div>
             </a>
-            <a href="/05-cookie" class="path-card">
+            <a href={`${base}/05-cookie`} class="path-card">
               <div class="path-card-icon">⚠️</div>
               <div class="path-card-title">看我踩了什么坑</div>
               <div class="path-card-desc">cookie / 繁体字 / venv / heredoc · 真实工程</div>
             </a>
-            <a href="/03-mvp" class="path-card">
+            <a href={`${base}/03-mvp`} class="path-card">
               <div class="path-card-icon">🚀</div>
               <div class="path-card-title">MVP 怎么搭</div>
               <div class="path-card-desc">第一天跑通核心路径的真实步骤</div>

@@ -13,6 +13,7 @@ interface Props {
 }
 
 const { num, title, subtitle, current, prev, next, progress } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -36,13 +37,13 @@ const { num, title, subtitle, current, prev, next, progress } = Astro.props;
 
           <nav class="chapter-nav">
             {prev ? (
-              <a href={prev.slug} class="chapter-nav-prev">
+              <a href={`${base}${prev.slug}`} class="chapter-nav-prev">
                 <div class="chapter-nav-label">← 上一章 · 第 {prev.num} 章</div>
                 <div class="chapter-nav-title">{prev.title}</div>
               </a>
             ) : <div class="chapter-nav-empty"></div>}
             {next ? (
-              <a href={next.slug} class="chapter-nav-next">
+              <a href={`${base}${next.slug}`} class="chapter-nav-next">
                 <div class="chapter-nav-label">下一章 · 第 {next.num} 章 →</div>
                 <div class="chapter-nav-title">{next.title}</div>
               </a>
