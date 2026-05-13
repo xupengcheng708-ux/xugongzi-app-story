@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="zh"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>07 · WebView 登录 · 抓整个号 — 许公子的工具包</title><link rel="stylesheet" href="/xugongzi-app-story/_astro/Sidebar.CV2rzLGs.css"></head> <body> <div class="app"> <aside class="sidebar"> <div class="sidebar-brand">许公子的工具包</div> <div class="sidebar-sub">做这个 App 的复盘 · 给 CC 用户</div> <ul class="toc"> <li> <a href="/xugongzi-app-story" class> <span class="toc-num">00</span> <span>欢迎</span> </a> </li><li> <a href="/xugongzi-app-story/01-pain" class> <span class="toc-num">01</span> <span>痛点起源</span> </a> </li><li> <a href="/xugongzi-app-story/02-decision" class> <span class="toc-num">02</span> <span>为什么是 Tauri</span> </a> </li><li> <a href="/xugongzi-app-story/03-mvp" class> <span class="toc-num">03</span> <span>MVP 第一天</span> </a> </li><li> <a href="/xugongzi-app-story/04-reuse" class> <span class="toc-num">04</span> <span>复用 80%</span> </a> </li><li> <a href="/xugongzi-app-story/05-cookie" class> <span class="toc-num">05</span> <span>抖音 cookie 战争</span> </a> </li><li> <a href="/xugongzi-app-story/06-bash-bug" class> <span class="toc-num">06</span> <span>繁体 + 全角括号</span> </a> </li><li> <a href="/xugongzi-app-story/07-webview" class="active"> <span class="toc-num">07</span> <span>WebView 登录</span> </a> </li><li> <a href="/xugongzi-app-story/08-comments" class> <span class="toc-num">08</span> <span>评论连环坑</span> </a> </li><li> <a href="/xugongzi-app-story/09-venv" class> <span class="toc-num">09</span> <span>学员侧一键装</span> </a> </li><li> <a href="/xugongzi-app-story/10-brand" class> <span class="toc-num">10</span> <span>品牌化</span> </a> </li><li> <a href="/xugongzi-app-story/11-method" class> <span class="toc-num">11</span> <span>方法论 · 给 CC 用户</span> </a> </li> </ul> </aside> <main> <div class="progress-bar"><div style="width: 63%"></div></div> <div class="main"> <div class="eyebrow">第 07 章</div> <h1 class="title">WebView 登录 · 抓整个号</h1> <p class="subtitle">App 内嵌抖音网页，扫码登录抽 cookie</p>  <p>
+v0.2 的核心是「<strong>抓整个号</strong>」。粘抖音主页 URL → 拉所有作品 → 勾选 → 批量下载。
+    但抖音主页接口需要登录态，学员机器又没我的 cookie。
+</p> <p>三选一：</p> <ul> <li>A. App 内嵌 WebView 让学员登录抖音</li> <li>B. yt-dlp + Chrome cookie（已知不稳）</li> <li>C. 教学员手动导出 cookies.txt</li> </ul> <p>选 A。学员体验最好，但工程量最大。</p> <h2>Tauri 2.0 的隐藏宝藏：webview cookies API</h2> <p>
+Tauri 2 的 <code>WebviewWindow</code> 有个 <code>cookies()</code> 方法，
+    可以直接读 webview 内部的 cookie store。这意味着：
+</p> <ol> <li>App 弹一个新窗口加载 douyin.com</li> <li>学员扫码登录</li> <li>App 调 <code>window.cookies()</code> 读所有 cookie</li> <li>过滤 douyin.com 域 → 写到 <code>~/.xugongzi-toolkit/douyin-cookies.json</code></li> <li>douyin-toolkit 用这份 cookie 调 f2 API</li> </ol> <p>核心代码（Rust 端）：</p> <pre><code>#[tauri::command]
+async fn extract_douyin_cookies(app: AppHandle) -&gt; Result&lt;usize, String&gt; {
+    let window = app.get_webview_window(&quot;douyin-login&quot;)
+        .ok_or(&quot;登录窗口未打开&quot;)?;
+    let cookies = window.cookies().map_err(|e| e.to_string())?;
+    let dy: Vec&lt;_&gt; = cookies.iter()
+        .filter(|c| c.domain().map(|d| d.contains(&quot;douyin.com&quot;)).unwrap_or(false))
+        .collect();
+    // 写文件...
+    Ok(dy.len())
+}</code></pre> <h2>第一次踩坑：cookie 在内存里</h2> <p>
+第一版我让学员登录后<strong>关掉 WebView</strong>，再回主窗口点「抽 cookie」。结果：
+</p> <pre><code>抽 cookies 失败：登录窗口未打开</code></pre> <p>
+cookie 跟 WebView 进程绑定。窗口一关，cookie 就销毁了。
+    必须<strong>登录后保持 WebView 开着</strong>，先回主窗口抽 cookie，再关 WebView。
+</p> <p>
+UI 改：在抓账号页加红色提示「⚠️ 登录后<strong>不要关</strong> WebView 窗口」，
+    WebView 标题也改成「登录后不要关这个窗口」。
+</p> <div class="mock-alert"> <div class="mock-alert-title">许公子的工具包</div> <div class="mock-alert-body">
+✓ 已抽取 60 个 cookie 并<br>
+保存到 ~/.xugongzi-toolkit/<br>
+douyin-cookies.json
+</div> <div class="mock-alert-btn">OK</div> </div> <div class="mock-caption">登录后回主窗口点「抽 cookie」，alert 弹出</div> <h2>第二步：拉作品列表</h2> <p>
+cookie 抽好后，调 <code>list_videos.py</code>（基于 f2 库），输出 JSON：
+</p> <pre><code>{
+  &quot;nickname&quot;: &quot;俗人金鳞📯Monk&quot;,
+  &quot;user_info&quot;: { &quot;follower_count&quot;: 88364, &quot;total_favorited&quot;: 449833, ... },
+  &quot;count&quot;: 98,
+  &quot;videos&quot;: [
+    { &quot;aweme_id&quot;: &quot;...&quot;, &quot;desc&quot;: &quot;...&quot;, &quot;digg_count&quot;: 1600, &quot;topics&quot;: [...] },
+    ...
+  ]
+}</code></pre> <p>前端渲染账号 header（头像 + 粉丝/获赞/简介）+ 视频列表（带 👍/💬/⭐/▶️ 数据 + 话题）。</p> <h2>第三步：批量下载</h2> <p>
+学员勾选要抓的视频 → 前端循环调 <code>extract_inspiration</code>（复用灵感提取的链路）→
+    每条视频用 <code>https://www.douyin.com/video/&lt;aweme_id&gt;</code> 当 URL → 走 douyin-toolkit/f2 下载 → mlx_whisper 转写 → 写 .md。
+</p> <p>
+一个抖音号 100 条视频，挂着跑半小时就抓完了。学员看任务进度页能实时看进度。
+</p> <div class="callout callout-cc"> <div class="callout-cc-title">🎓 CC 用户可借鉴</div> <ul> <li>Tauri 2.0 的多窗口 + cookies API 是<strong>解决「学员侧登录态」的标准答案</strong>。学这一招</li> <li>cookie 跟 WebView 进程绑定，记得 UI 引导用户「先抽再关」</li> <li>批量任务<strong>不要在 Rust 里循环</strong>，让前端循环调 command。这样进度回传 + UI 更新简单</li> <li>抓账号是「灵感提取的批量版」——尽量复用已有 command，不要重写</li> </ul> </div>  <nav class="chapter-nav"> <a href="/xugongzi-app-story/06-bash-bug" class="chapter-nav-prev"> <div class="chapter-nav-label">← 上一章 · 第 06 章</div> <div class="chapter-nav-title">繁体 + 全角括号</div> </a> <a href="/xugongzi-app-story/08-comments" class="chapter-nav-next"> <div class="chapter-nav-label">下一章 · 第 08 章 →</div> <div class="chapter-nav-title">评论连环坑</div> </a> </nav> </div> </main> </div> </body></html>

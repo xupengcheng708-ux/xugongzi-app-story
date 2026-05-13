@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="zh"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>11 · 方法论 · 给 CC 用户 — 许公子的工具包</title><link rel="stylesheet" href="/xugongzi-app-story/_astro/Sidebar.CV2rzLGs.css"></head> <body> <div class="app"> <aside class="sidebar"> <div class="sidebar-brand">许公子的工具包</div> <div class="sidebar-sub">做这个 App 的复盘 · 给 CC 用户</div> <ul class="toc"> <li> <a href="/xugongzi-app-story" class> <span class="toc-num">00</span> <span>欢迎</span> </a> </li><li> <a href="/xugongzi-app-story/01-pain" class> <span class="toc-num">01</span> <span>痛点起源</span> </a> </li><li> <a href="/xugongzi-app-story/02-decision" class> <span class="toc-num">02</span> <span>为什么是 Tauri</span> </a> </li><li> <a href="/xugongzi-app-story/03-mvp" class> <span class="toc-num">03</span> <span>MVP 第一天</span> </a> </li><li> <a href="/xugongzi-app-story/04-reuse" class> <span class="toc-num">04</span> <span>复用 80%</span> </a> </li><li> <a href="/xugongzi-app-story/05-cookie" class> <span class="toc-num">05</span> <span>抖音 cookie 战争</span> </a> </li><li> <a href="/xugongzi-app-story/06-bash-bug" class> <span class="toc-num">06</span> <span>繁体 + 全角括号</span> </a> </li><li> <a href="/xugongzi-app-story/07-webview" class> <span class="toc-num">07</span> <span>WebView 登录</span> </a> </li><li> <a href="/xugongzi-app-story/08-comments" class> <span class="toc-num">08</span> <span>评论连环坑</span> </a> </li><li> <a href="/xugongzi-app-story/09-venv" class> <span class="toc-num">09</span> <span>学员侧一键装</span> </a> </li><li> <a href="/xugongzi-app-story/10-brand" class> <span class="toc-num">10</span> <span>品牌化</span> </a> </li><li> <a href="/xugongzi-app-story/11-method" class="active"> <span class="toc-num">11</span> <span>方法论 · 给 CC 用户</span> </a> </li> </ul> </aside> <main> <div class="progress-bar"><div style="width: 100%"></div></div> <div class="main"> <div class="eyebrow">第 11 章</div> <h1 class="title">方法论 · 给 CC 用户</h1> <p class="subtitle">5 条核心思维 + 你能套用的 checklist</p>  <p>
+3 天，从 4 个 Raycast 命令到 4MB 学员可装的 .dmg。
+    走完这一遍，提炼出 5 条核心思维，给想用 Claude Code 做自己 App 的人。
+</p> <h2>1. 从用户的「放弃曲线」倒推形态</h2> <p>
+不是「我会什么就做什么」。先问：<strong>我的用户在哪一步会放弃</strong>？
+</p> <p>
+我学员的放弃曲线：装 Raycast Pro（要花钱）→ 配 .claude 目录（不会）→ 跑命令行（怕）。
+    所以选 macOS App，把这条曲线压平。
+</p> <h2>2. MVP = 端到端能跑的最简一条线</h2> <p>
+不是「全功能 60 分」。是「<strong>一个功能 100% 跑通</strong>」。
+    剩下 3 个功能用占位卡片「待接入」糊住。
+</p> <p>
+第一天能粘 URL → 拿到 .md 远比 4 个功能都打 60 分有价值。
+    前者是 v1.0 的根，后者只是 v0.x。
+</p> <h2>3. 80% 不是写新代码，是组装现有资产</h2> <p>
+动手前盘点：
+</p> <ul> <li>你电脑里有什么<strong>现成 bash / Python 脚本</strong>？</li> <li>有什么<strong>现成 venv</strong>？装了哪些库？</li> <li>有什么<strong>现成模板 / prompt</strong>？</li> <li>有什么<strong>开源库</strong>能直接用？</li> </ul> <p>
+把 App 当胶水，把已有的逻辑包装给非技术用户用。
+    我做这 App 写的新代码不到 20%。
+</p> <h2>4. 真实工程估时 × 3-5 倍</h2> <p>
+「5 分钟改完」永远是骗人的。一个看起来简单的功能（评论抓取）实际 90 分钟，
+    踩了 4 个坑（cwd 只读 / heredoc 变量替换 / 中文文件名 / 静默失败）。
+</p> <p>
+估时 × 3-5 倍，给自己留 buffer 给调试。
+<strong>调试时间不是「浪费」，是真实工程的一部分</strong>。
+</p> <h2>5. 「你机器能跑」≠「学员能跑」</h2> <p>
+v0.2 我自己测得很 happy，发学员前才发现一堆机器特殊路径
+    （<code>~/bin/.venv</code>、<code>DouK app cookie</code>、<code>my_accounts.json</code>）。
+</p> <p>
+分发前在<strong>干净机器</strong>上跑一遍，或者至少列出所有「我机器有但学员可能没有」的路径，
+    给每个做 fallback 或一键装。
+</p> <hr style="border: none; border-top: 1px solid var(--border); margin: 60px 0 40px;"> <h2>📋 CC 用户的可套用 checklist</h2> <p>把这个 checklist 套到你自己想做的 App 上：</p> <h3>启动前</h3> <ul> <li>□ 用户的「放弃曲线」是什么？哪一步必须用 App 抹掉？</li> <li>□ 我有什么现成资产可以复用？（脚本 / venv / 模板 / 开源库）</li> <li>□ 选什么技术栈？（体积 / AI 编程友好度 / 学习曲线 三轴权衡）</li> <li>□ 要不要公证？（v1.0 之前一般不需要）</li> </ul> <h3>第一天</h3> <ul> <li>□ 项目骨架跑起来</li> <li>□ UI 占位（所有页面，哪怕只是 placeholder 卡片）</li> <li>□ <strong>一个</strong>功能端到端跑通（不要贪多）</li> <li>□ 第一个 .dmg / 安装包打出来</li> </ul> <h3>每个功能加完</h3> <ul> <li>□ 真实跑一遍看输出（不只是「无 error」）</li> <li>□ 用户视角再想：这一步会卡在哪？</li> <li>□ 静默失败的地方都加 log</li> <li>□ 中文 / emoji / 长路径 / 特殊字符的边界情况测一遍</li> </ul> <h3>分发前</h3> <ul> <li>□ 列出所有「我机器有但学员可能没有」的路径 / 命令 / 配置</li> <li>□ 每个外部依赖做一键装 / 检测 / 回退</li> <li>□ 在<strong>干净机器</strong>跑一遍（或借朋友机器）</li> <li>□ 写学员上手指南（含安装陷阱：右键打开 / 装依赖 / 登录）</li> </ul> <h3>v1.0 之后</h3> <ul> <li>□ 加水印（出品方 + 找你方式）</li> <li>□ 加用户偏好（主题 / 字号 / 语言 / 自定义路径）</li> <li>□ 收集 alpha 反馈，列出 v1.1 修复清单</li> <li>□ 考虑公证（如果用户增长起来了）</li> </ul> <hr style="border: none; border-top: 1px solid var(--border); margin: 60px 0 40px;"> <h2>最后一句</h2> <blockquote>
+Vibe coding 不是「我什么都不懂也能做」。
+    AI 是<strong>探路的施工队</strong>，你是<strong>判断方向的甲方</strong>。
+    你的真实价值是：<strong>知道用户要什么，知道什么是好</strong>。
+    AI 把你从「不会的代码」中解放出来，但你不能把判断也外包给它。
+</blockquote> <p style="text-align: center; margin-top: 60px; color: var(--text-muted); font-size: 14px;">
+━━━ 看完了 ━━━<br> <a href="/xugongzi-app-story">回到首页</a> </p>  <nav class="chapter-nav"> <a href="/xugongzi-app-story/10-brand" class="chapter-nav-prev"> <div class="chapter-nav-label">← 上一章 · 第 10 章</div> <div class="chapter-nav-title">品牌化</div> </a> <div class="chapter-nav-empty"></div> </nav> </div> </main> </div> </body></html>

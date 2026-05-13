@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>05 · 第一次崩 · 抖音 cookie 战争 — 许公子的工具包</title><link rel="stylesheet" href="/xugongzi-app-story/_astro/Sidebar.CV2rzLGs.css"></head> <body> <div class="app"> <aside class="sidebar"> <div class="sidebar-brand">许公子的工具包</div> <div class="sidebar-sub">做这个 App 的复盘 · 给 CC 用户</div> <ul class="toc"> <li> <a href="/xugongzi-app-story" class> <span class="toc-num">00</span> <span>欢迎</span> </a> </li><li> <a href="/xugongzi-app-story/01-pain" class> <span class="toc-num">01</span> <span>痛点起源</span> </a> </li><li> <a href="/xugongzi-app-story/02-decision" class> <span class="toc-num">02</span> <span>为什么是 Tauri</span> </a> </li><li> <a href="/xugongzi-app-story/03-mvp" class> <span class="toc-num">03</span> <span>MVP 第一天</span> </a> </li><li> <a href="/xugongzi-app-story/04-reuse" class> <span class="toc-num">04</span> <span>复用 80%</span> </a> </li><li> <a href="/xugongzi-app-story/05-cookie" class="active"> <span class="toc-num">05</span> <span>抖音 cookie 战争</span> </a> </li><li> <a href="/xugongzi-app-story/06-bash-bug" class> <span class="toc-num">06</span> <span>繁体 + 全角括号</span> </a> </li><li> <a href="/xugongzi-app-story/07-webview" class> <span class="toc-num">07</span> <span>WebView 登录</span> </a> </li><li> <a href="/xugongzi-app-story/08-comments" class> <span class="toc-num">08</span> <span>评论连环坑</span> </a> </li><li> <a href="/xugongzi-app-story/09-venv" class> <span class="toc-num">09</span> <span>学员侧一键装</span> </a> </li><li> <a href="/xugongzi-app-story/10-brand" class> <span class="toc-num">10</span> <span>品牌化</span> </a> </li><li> <a href="/xugongzi-app-story/11-method" class> <span class="toc-num">11</span> <span>方法论 · 给 CC 用户</span> </a> </li> </ul> </aside> <main> <div class="progress-bar"><div style="width: 45%"></div></div> <div class="main"> <div class="eyebrow">第 05 章</div> <h1 class="title">第一次崩 · 抖音 cookie 战争</h1> <p class="subtitle">yt-dlp 一路绿灯到抖音，撞墙</p>  <p>
+第一天 MVP 跑通用的是 B 站视频（有字幕，不用 whisper）。
+    第二天换抖音，撞墙。
+</p> <h2>第一次报错</h2> <pre><code>ERROR: [Douyin] 7635296574091824384:
+Fresh cookies (not necessarily logged in) are needed</code></pre> <p>
+yt-dlp 抖音 extractor 要求「新鲜的 cookie」。即便不登录，也要<strong>最近访问过抖音网页</strong>的 cookie。
+</p> <p>第一次救命：让 yt-dlp 从 Chrome 读 cookie：</p> <pre><code>yt-dlp --cookies-from-browser chrome &lt;url&gt;</code></pre> <p>
+我让用户在 Chrome 打开 douyin.com 主页 → 重试 → <strong>还是 Fresh cookies needed</strong>。
+    cookie 数从 349 涨到 356，但 yt-dlp 还是不认。
+</p> <h2>诊断：yt-dlp 抖音 extractor 上游就不稳</h2> <p>
+继续挖：让用户在 Chrome 里<strong>实际点击播放</strong>一条抖音视频（不只是浏览首页）。
+    重试。
+</p> <p><strong>还是 Fresh cookies needed。</strong></p> <p>
+这时我意识到：yt-dlp 抖音 extractor 在新版抖音页面上就是不稳定，不是我 cookie 操作的问题。
+    GitHub issue 一堆人遇到同样问题，上游短期内没修。
+</p> <h2>切到 douyin-toolkit / f2</h2> <p>
+我电脑里有 ~/bin/douyin-toolkit/，用 <strong>f2 库</strong>（专做抖音的开源 SDK）直接调抖音内部 API，
+    比 yt-dlp extractor 稳一个数量级。
+</p> <p>改 inspiration.sh 加 fallback：</p> <pre><code>if [[ &quot;$PLATFORM&quot; == &quot;抖音&quot; &amp;&amp; -f &quot;$DOUYIN_TOOLKIT&quot; ]]; then
+    # 直接走 douyin-toolkit/f2，不用 yt-dlp
+    &quot;$DOUYIN_PY&quot; &quot;$DOUYIN_TOOLKIT&quot; &quot;$URL&quot; --out &quot;$TMPDIR&quot;
+else
+    # 其他平台还用 yt-dlp（B 站/YouTube 都很稳）
+    yt-dlp ...
+fi</code></pre> <p>立刻跑通。</p> <div class="callout callout-warn">
+⚠️ 真实工程里，不要在不可靠依赖上死磕。
+    花一小时还修不好，就该考虑换方案，而不是「再调一调」。
+</div> <div class="callout callout-cc"> <div class="callout-cc-title">🎓 CC 用户可借鉴</div> <ul> <li><strong>外部依赖要做 fallback</strong>。Plan A 失败时，Plan B 立刻能顶上</li> <li>遇到不可靠依赖，先 GitHub 搜 issue。别人也踩过的，你大概率不会自己修好</li> <li>「学员侧 cookie 怎么办」是个独立问题（v0.2 用 WebView 解决），但<strong>第一阶段先用「我电脑的 cookie」让流程跑通</strong>，学员侧适配作为下个迭代</li> </ul> </div>  <nav class="chapter-nav"> <a href="/xugongzi-app-story/04-reuse" class="chapter-nav-prev"> <div class="chapter-nav-label">← 上一章 · 第 04 章</div> <div class="chapter-nav-title">复用 80%</div> </a> <a href="/xugongzi-app-story/06-bash-bug" class="chapter-nav-next"> <div class="chapter-nav-label">下一章 · 第 06 章 →</div> <div class="chapter-nav-title">繁体 + 全角括号</div> </a> </nav> </div> </main> </div> </body></html>
